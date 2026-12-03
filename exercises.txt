@@ -1,0 +1,14 @@
+Push-ups,strength
+Chin-ups, strength
+Barbell-curls,strength
+Dumbell-curls,strength
+Squats,strength
+Deadlift,strength
+Bench-press,strength
+Running,cardio
+Cycling,cardio
+Swimming,cardio
+Jumping-rope,cardio
+Rowing,cardio
+Basketball,cardio
+Elliptical,cardio

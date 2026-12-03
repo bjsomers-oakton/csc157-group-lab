@@ -5,9 +5,11 @@ CSC157 - Group Lab
 
 Purpose: To provide users with a fitness tracking app that allows users to track their exercise and generate reports based on their exercise logs.
 
-Inputs: Users are able to select from pre-defined exercises that are pre-populated from an input file that the program parses into a list. Attributes such as workout duration and workout type are defined for each log the user enters, which can later be queried when the user requests specific reports.
+Inputs: Users are able to select from pre-defined exercises that are pre-populated from an input file that the program parses into a list. 
+Attributes such as workout duration and workout type are defined for each log the user enters, which can later be queried when the user requests specific reports.
 
-Outputs: When a user enters an exercise log the program writes this log to a text file so that the log persists between program runs. From this text file, the program can generate useful aggregation reports for the user.
+Outputs: When a user enters an exercise log the program writes this log to a text file so that the log persists between program runs. 
+From this text file, the program can generate useful aggregation reports for the user.
 
 Tests: 
     Test normal user inputs:
@@ -83,7 +85,7 @@ class Cardio(ExerciseLog):                  # create cardio sub-class
         pass
 
 
-# PROGRAM FLOW below (Kristy Nguyen): menus and input validation, i put robust commenting for clarity
+# PROGRAM FLOW below (Kristy Nguyen): menus and input validation, I put robust commenting for clarity
 # CONSTANTS below as stated in proposal
 MAX_MINUTES = 60        # "Minutes (no more than 60)"
 MAX_INTENSITY = 5       # "Intensity (1-5)"
@@ -96,7 +98,39 @@ so nothing has to be converted. A datetime object would only be worth it for dat
 """
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M'
 
- 
+def load_exercises(path):
+    """
+    Reads exercises.txt and returns a list of (exercise_name, exercise_type) tuples.
+    The expected format per line is (exercise_name,exercise_type)
+    Validation: blank lines are skipped, extra spaces are removed.
+    """
+
+    exercises_list  = []
+
+    with path.open('r', encoding='utf-8') as input_file:
+        for line in input_file:
+            line = line.strip()     # remove leading or trailing whitespace
+            if line == "":          # skip blank lines, if present
+                continue
+
+            line_items = line.split(",") # split input line on comma separator
+            exercise_name = line_items[0].strip().lower() # assign the first item to exercise_name, remove any leading or trailing whitespace & make lowercase
+            exercise_type = line_items[1].strip().lower() # assign the second item to exercise_type, remove any leading or trailing whitespace & make lowercase
+
+            exercises_list.append((exercise_name, exercise_type))
+
+    print(f"Loaded {len(exercises_list)} exercises from {path}. Exercises list was as follows {exercises_list}.")
+
+    return exercises_list
+
+def load_log(path):
+    """Reads the exercise_log.txt file and returns a dictionary of {day: [exercise objects]}."""
+    pass
+
+def save_log(path, exercise_log):
+    """Writes the exercise_log dictionary to the exercise_log.txt output file."""
+    pass
+
 def main():
     """Load the saved data, then repeat the main menu until the user exits."""
     print(' ***** FITNESS TRACKER ***** ')
@@ -234,8 +268,6 @@ def log_exercise(exercises, exercise_log):
 
 if __name__ == "__main__":
     main()
-
-
 
 """
 Creative feature notes:
