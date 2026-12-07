@@ -40,9 +40,9 @@ Tests:
 from pathlib import Path                    # import path management libraries
 from datetime import datetime               # default timestamp for each log
 
-FOLDER = Path(__file__).resolve().parent    # set folder path variable
-EXERCISES = FOLDER / 'exercises.txt'        # define source file locations
-EXERCISE_LOG = FOLDER / 'exercise_log.txt'
+FOLDER = Path(__file__).resolve().parent    # Path object pointing to the current directory which contains this script
+EXERCISES_PATH = FOLDER / 'exercises.txt'        # Path object pointing to the exercises.txt file
+EXERCISE_LOG_PATH = FOLDER / 'exercise_log.txt'  # Path object pointing to the exercise_log.txt file
 
 exercises = []
 exercise_log = {}
@@ -64,12 +64,13 @@ class Strength(ExerciseLog):                # create strength sub-class
         self._sets = sets
         self._reps = reps
     def to_log(self):                       # create log method
-        pass
+        return f"strength|{self._name}|{self._minutes}|{self._calories}|{self._timestamp}|{self._sets}|{self._reps}"
     def __str__(self):
         return super().__str__()
     @classmethod                            # class method used to create objects from the exercise_log.txt file
-    def from_log(cls, log):
-        pass
+    def from_log(cls, log_line):
+        log_line_elements = log_line.strip().split('|')
+        return cls(log_line_elements[1], int(log_line_elements[2]), int(log_line_elements[3]), log_line_elements[4], int(log_line_elements[5]), int(log_line_elements[6]))
 
 class Cardio(ExerciseLog):                  # create cardio sub-class
     def __init__(self, name, minutes, calories, timestamp, distance, intensity):
@@ -77,12 +78,13 @@ class Cardio(ExerciseLog):                  # create cardio sub-class
         self._distance = distance
         self._intensity = intensity
     def to_log(self):                       # create log method
-        pass
+        return f"cardio|{self._name}|{self._minutes}|{self._calories}|{self._timestamp}|{self._distance}|{self._intensity}"
     def __str__(self):
         return super().__str__()
     @classmethod                            # class method used to create objects from the exercise_log.txt file
-    def from_log(cls, log):
-        pass
+    def from_log(cls, log_line):
+        log_line_elements = log_line.strip().split('|')
+        return cls(log_line_elements[1], int(log_line_elements[2]), int(log_line_elements[3]), log_line_elements[4], float(log_line_elements[5]), int(log_line_elements[6]))
 
 
 # PROGRAM FLOW below (Kristy Nguyen): menus and input validation, I put robust commenting for clarity
@@ -107,6 +109,7 @@ def load_exercises(path):
 
     exercises_list  = []
 
+    # here we open the expected exercises.txt file; the path object EXERCISES_PATH points to 'exercises.txt' in the current directory
     with path.open('r', encoding='utf-8') as input_file:
         for line in input_file:
             line = line.strip()     # remove leading or trailing whitespace
@@ -124,12 +127,39 @@ def load_exercises(path):
     return exercises_list
 
 def load_log(path):
-    """Reads the exercise_log.txt file and returns a dictionary of {day: [exercise objects]}."""
-    pass
+    """Reads the exercise_log.txt file and returns a dictionary of {day: [exercise objects]}. There can be multiple exercise objects on a given day."""
+
+    exercise_sessions = {}
+
+    with path.open('r', encoding='utf-8') as input_file:
+        for line in input_file:
+            line = line.strip()     # remove leading or trailing whitespace
+            if line == "":          # skip blank lines, if present
+                continue
+
+            log_line_elements = line.split('|')
+            strength_or_cardio = log_line_elements[0]
+            if strength_or_cardio == 'strength':
+                entry = Strength.from_log(line)
+            elif strength_or_cardio == 'cardio':
+                entry = Cardio.from_log(line)
+            else:
+                continue        # skip unknown lines (neither a strength or cardio-prefixed log line entry)
+
+            day = entry._timestamp[:10] # day is first 10 characters of timestamp string; format YYYY-MM-DD
+            if day not in exercise_sessions:    # if we're seeing the day for the first time, create an empty list to append Strength or Cardio exercise objects to 
+                exercise_sessions[day] = []     
+            exercise_sessions[day].append(entry)
+
+    print(f"Loaded exercise log.") 
+    return exercise_sessions
 
 def save_log(path, exercise_log):
     """Writes the exercise_log dictionary to the exercise_log.txt output file."""
-    pass
+    with path.open('w', encoding='utf-8') as output_file:
+        for day in sorted(exercise_log):    # sorts the days to keep them in order
+            for entry in exercise_log[day]:
+                output_file.write(entry.to_log() + '\n')
 
 def main():
     """Load the saved data, then repeat the main menu until the user exits."""
@@ -140,8 +170,8 @@ def main():
     extend() and update() fill those same objects.
     Writing "exercises = load_exercises(...)" here would instead create a new local variable with the same name and leave the outline's list unused.
     """
-    exercises.extend(load_exercises(EXERCISES)) # TODO(Alexis): load_exercises not written yet
-    exercise_log.update(load_log(EXERCISE_LOG)) # TODO(Alexis): load_log not written yet
+    exercises.extend(load_exercises(EXERCISES_PATH)) # TODO(Alexis): load_exercises not written yet
+    exercise_log.update(load_log(EXERCISE_LOG_PATH)) # TODO(Alexis): load_log not written yet
  
     """
     Proposal: "An initial While loop allows the user to choose whether to log an exercise, generate a report or exit." The loop runs until "running" is
@@ -235,7 +265,7 @@ def log_exercise(exercises, exercise_log):
     Proposal: "for-loop with enumerate to list out names of all exercises" and "the user's menu number is used as an index into the list." 
     enumerate numbers the list from 1 for the user. Python lists start at 0, so the chosen number minus 1 is the index.
     """
-    print(f'\n{kind.upper()} EXERCISES')
+    print(f'\n{kind.upper()} EXERCISES_PATH')
     for number, name in enumerate(choices, start=1):
         print(f'{number}. {name}')
     name = choices[get_int('Choose an exercise: ', 1, len(choices)) - 1]
@@ -262,7 +292,7 @@ def log_exercise(exercises, exercise_log):
     if day not in exercise_log:
         exercise_log[day] = []
     exercise_log[day].append(entry)
-    save_log(EXERCISE_LOG, exercise_log) # TODO(Alexis): save_log not written yet
+    save_log(EXERCISE_LOG_PATH, exercise_log) # TODO(Alexis): save_log not written yet
  
     print(f'Logged: {entry}')           # TODO(Brian): print() calls __str__, not written yet
 
