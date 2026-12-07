@@ -36,9 +36,10 @@ Tests:
         Missing data
 
 """
-
+import math                                 # used for input validation for floats
 from pathlib import Path                    # import path management libraries
 from datetime import datetime, timedelta               # datetime used for report generation
+
 
 FOLDER_PATH = Path(__file__).resolve().parent         # Path object pointing to the current directory which contains this script
 EXERCISES_PATH = FOLDER_PATH / 'exercises.txt'        # Path object pointing to the exercises.txt file
@@ -308,8 +309,8 @@ def get_float(prompt):
         except ValueError:
             print('  Please enter a number, for example 3 or 2.5.')
             continue
-        if value <= 0:
-            print('  Must be greater than 0.')
+        if not math.isfinite(value) or value <= 0:
+            print('  Must be a *finite* number greater than 0.')
         else:
             return value
  
