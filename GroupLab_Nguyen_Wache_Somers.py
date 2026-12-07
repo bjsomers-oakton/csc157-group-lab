@@ -185,7 +185,7 @@ def load_log(path):
                 exercise_sessions[day] = []     
             exercise_sessions[day].append(entry)
 
-    #print(f"Loaded exercise log.") 
+    #print(f"Loaded exercise log.")
     return exercise_sessions
 
 def save_log(path, exercise_log):
@@ -194,6 +194,52 @@ def save_log(path, exercise_log):
         for day in sorted(exercise_log):    # sorts the days to keep them in order (oldest to newest)
             for entry in exercise_log[day]:
                 output_file.write(entry.to_log() + '\n')
+
+def show_report(exercise_log):
+    """Provides a report of all logged exercises and some overall totals."""
+    if not exercise_log:
+        print("No exercises logged yet.")   # handle the case in which there are no exercises logged yet
+        return
+
+    # create counters for variables of interest
+    strength_count = 0
+    cardio_count = 0
+    total_minutes = 0
+    total_calories = 0
+    total_sets = 0
+    total_reps = 0
+    total_distance = 0
+
+    print("\n ******** EXERCISE REPORT ********")
+
+    for day in sorted(exercise_log):
+        print(f"\n {day}")
+        for exercise_session in exercise_log[day]:
+            print(f"    {exercise_session}")           # this will use either Strength() or Cardio()'s __str__ method
+
+            # increment total minutes & total calories counters
+            total_minutes += exercise_session._minutes
+            total_calories += exercise_session._calories
+
+            # increment the strength & cardio counters by 1 if the session was either a strength or cardio session
+            # increment subclass-specific counters
+            if isinstance(exercise_session, Strength):
+                strength_count += 1
+                total_sets += exercise_session._sets
+                total_reps += exercise_session._reps
+            elif isinstance(exercise_session, Cardio):
+                cardio_count += 1
+                total_distance += exercise_session._distance
+
+    print("\n ******** TOTALS ********")
+    print(f"Total workouts: {strength_count + cardio_count}")
+    print(f"Total strength workouts: {strength_count}")
+    print(f"Total cardio workouts: {cardio_count}")
+    print(f"Total sets: {total_sets}")
+    print(f"Total reps: {total_reps}")
+    print(f"Total distance: {total_distance}")
+    print(f"Total minutes: {total_minutes}")
+    print(f"Total calories: {total_calories}")
 
 def main():
     """Load the saved data, then repeat the main menu until the user exits."""
@@ -227,7 +273,7 @@ def main():
             if choice == 1:
                 log_exercise(exercises, exercise_log)
             elif choice == 2:
-                show_report(exercise_log)   # TODO(Brian): show_report not written yet
+                show_report(exercise_log)
             else:
                 running = False
         except Exception as error:
