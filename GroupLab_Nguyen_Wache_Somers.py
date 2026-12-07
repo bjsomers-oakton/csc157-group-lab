@@ -38,11 +38,17 @@ Tests:
 """
 
 from pathlib import Path                    # import path management libraries
-from datetime import datetime               # default timestamp for each log
+from datetime import datetime, timedelta               # datetime used for report generation
 
 FOLDER_PATH = Path(__file__).resolve().parent         # Path object pointing to the current directory which contains this script
 EXERCISES_PATH = FOLDER_PATH / 'exercises.txt'        # Path object pointing to the exercises.txt file
 EXERCISE_LOG_PATH = FOLDER_PATH / 'exercise_log.txt'  # Path object pointing to the exercise_log.txt file
+
+# terminal formatting
+BLUE = "\033[38;5;27m"
+LIGHT_BLUE = "\033[38;5;75m"
+BOLD = "\033[1m"
+RESET = "\033[0m"
 
 # List of (exercise_name, exercise_type) tuples to be loaded from exercises.txt
 # Example: [("Push-ups","strength"),("Running","cardio")]
@@ -62,6 +68,21 @@ class ExerciseLog:                          # create exercise superclass
         raise NotImplementedError           # subclass methods are expected to override superclass
     def __str__(self):                      # string dunder method
         raise NotImplementedError           # subclass methods are expected to override superclass
+    @property
+    def name(self):
+        return self._name
+
+    @property
+    def minutes(self):
+        return self._minutes
+
+    @property
+    def calories(self):
+        return self._calories
+
+    @property
+    def timestamp(self):
+        return self._timestamp
 
 class Strength(ExerciseLog):                # create strength subclass 
     def __init__(self, name, minutes, calories, timestamp, sets, reps):
@@ -70,10 +91,20 @@ class Strength(ExerciseLog):                # create strength subclass
         self._reps = reps
     def to_log(self):                       # create log method
         return f"strength|{self._name}|{self._minutes}|{self._calories}|{self._timestamp}|{self._sets}|{self._reps}"
+    
+    @property
+    def sets(self):
+        return self._sets
+
+    @property
+    def reps(self):
+        return self._reps
+
     def __str__(self):                      # custom __str__ for Strength objects
         return (f"Strength | name = {self._name} | minutes = {self._minutes} | "
                 f"calories = {self._calories} | timestamp = {self._timestamp} | "
                 f"sets = {self._sets} | reps = {self._reps}")
+    
     @classmethod                            # class method used to create objects from the exercise_log.txt file
     def from_log(cls, log_line):
         """
@@ -98,6 +129,15 @@ class Cardio(ExerciseLog):                  # create cardio subclass
         return (f"Cardio | name = {self._name} | minutes = {self._minutes} | "
                 f"calories = {self._calories} | timestamp = {self._timestamp} | "
                 f"distance = {self._distance} | intensity = {self._intensity}")
+
+    @property
+    def distance(self):
+        return self._distance
+
+    @property
+    def intensity(self):
+        return self._intensity
+
     @classmethod                            # class method used to create objects from the exercise_log.txt file
     def from_log(cls, log_line):
         """
@@ -111,7 +151,6 @@ class Cardio(ExerciseLog):                  # create cardio subclass
         log_line_elements = log_line.strip().split('|')
         return cls(log_line_elements[1], int(log_line_elements[2]), int(log_line_elements[3]), log_line_elements[4], float(log_line_elements[5]), int(log_line_elements[6]))
 
-# PROGRAM FLOW below (Kristy Nguyen): menus and input validation, I put robust commenting for clarity
 # CONSTANTS below as stated in proposal
 MAX_MINUTES = 60        # "Minutes (no more than 60)"
 MAX_INTENSITY = 5       # "Intensity (1-5)"
@@ -124,13 +163,13 @@ so nothing has to be converted. A datetime object would only be worth it for dat
 """
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M'
 
+# FILE MANAGEMENT FUNCTIONS
 def load_exercises(path):
     """
     Reads exercises.txt and returns a list of (exercise_name, exercise_type) tuples.
     The expected format per line is (exercise_name,exercise_type)
     Validation: blank lines are skipped, extra spaces are removed.
     """
-
     exercises_list  = []
 
     # missing file handling - if exercises.txt is not present, return an empty list
@@ -180,7 +219,7 @@ def load_log(path):
             else:
                 continue        # skip unknown lines (neither a strength or cardio-prefixed log line entry)
 
-            day = entry._timestamp[:10]         # day is first 10 characters of timestamp string; format YYYY-MM-DD
+            day = entry.timestamp[:10]         # day is first 10 characters of timestamp string; format YYYY-MM-DD
             if day not in exercise_sessions:    # if we're seeing the day for the first time, create an empty list to append Strength or Cardio exercise objects to 
                 exercise_sessions[day] = []     
             exercise_sessions[day].append(entry)
@@ -195,14 +234,14 @@ def save_log(path, exercise_log):
             for entry in exercise_log[day]:
                 output_file.write(entry.to_log() + '\n')
 
+# PROGRAM FLOW menus and input validation
 def main():
     """Load the saved data, then repeat the main menu until the user exits."""
-    print(' ***** FITNESS TRACKER ***** ')
+    print(f'\n {LIGHT_BLUE}{BOLD}***** FITNESS TRACKER *****{RESET} ')
  
     """
     The outline already created the empty list "exercises" and the empty dictionary "exercise_log". 
     extend() and update() fill those same objects.
-    Writing "exercises = load_exercises(...)" here would instead create a new local variable with the same name and leave the outline's list unused.
     """
     exercises.extend(load_exercises(EXERCISES_PATH))
     exercise_log.update(load_log(EXERCISE_LOG_PATH))
@@ -227,7 +266,7 @@ def main():
             if choice == 1:
                 log_exercise(exercises, exercise_log)
             elif choice == 2:
-                show_report(exercise_log)   # TODO(Brian): show_report not written yet
+                show_report(exercise_log)   
             else:
                 running = False
         except Exception as error:
@@ -326,9 +365,84 @@ def log_exercise(exercises, exercise_log):
     if day not in exercise_log:
         exercise_log[day] = []
     exercise_log[day].append(entry)
-    save_log(EXERCISE_LOG_PATH, exercise_log) # TODO(Alexis): save_log not written yet
+    save_log(EXERCISE_LOG_PATH, exercise_log) 
  
-    print(f'Logged: {entry}')           # TODO(Brian): print() calls __str__, not written yet
+    print(f'Logged: {entry}')           
+
+# GENERATING AND DISPLAYING THE REPORT
+def show_report(exercise_log):
+    days = get_int('\nHow many days would you like to view a report on? ', 1) # prompt user to indicate number of days they want a report for
+    cutoff = (datetime.now() - timedelta(days=days - 1)).strftime('%Y-%m-%d') # calculate the cut off date
+    cardio = {} # {name: [minutes, calories, distance, intensity, count]}
+    strength = {} # {name: [minutes, calories, sets, reps, count]}
+    days_with_exercise = 0 # counter for % exercise calcs
+    strength_calories = 0
+    strength_minutes = 0
+    strength_sets = 0
+    strength_reps = 0
+    strength_count = 0
+    cardio_calories = 0
+    cardio_minutes = 0
+    cardio_distance = 0
+    cardio_intensity = 0
+    cardio_count = 0
+
+    for day, entries in exercise_log.items():
+        if day < cutoff:
+            continue
+        days_with_exercise += 1
+        for log in entries:
+            if isinstance(log, Cardio):
+                entry = cardio.setdefault(log.name, [0, 0, 0, 0, 0])
+                entry[0] += log.minutes
+                entry[1] += log.calories
+                entry[2] += log.distance
+                entry[3] += log.intensity
+                entry[4] += 1
+            else:
+                entry = strength.setdefault(log.name, [0, 0, 0, 0, 0])
+                entry[0] += log.minutes
+                entry[1] += log.calories
+                entry[2] += log.sets
+                entry[3] += log.reps * log.sets
+                entry[4] += 1
+    print(f"\n{LIGHT_BLUE}{BOLD}***** CARDIO EXERCISES PAST {days} DAYS *****{RESET}")
+    print(f"{BLUE}{'Exercise':<15}{'Minutes':>10}{'Calories':>10}{'Distance':>10}{'Intensity':>10}{'# of times':>15}{RESET}")
+    for name, (minutes, calories, distance, intensity, count) in sorted(cardio.items()):
+        print(f"{name:<15}{minutes:>10}{calories:>10}{distance:>10.2f}{intensity / count:>10.2f}{count:>15}")
+        cardio_minutes += minutes
+        cardio_calories += calories
+        cardio_distance += distance
+        cardio_intensity += intensity
+        cardio_count += count
+    avg = cardio_intensity / cardio_count if cardio_count else 0.0
+    print()
+    print(f"{BOLD}{'Total Cardio':<15}{cardio_minutes:>10}{cardio_calories:>10}{cardio_distance:>10.2f}{avg:>10.2f} (average) {cardio_count:>4}{RESET}")
+    print(f"\n{LIGHT_BLUE}{BOLD}***** STRENGTH EXERCISES PAST {days} DAYS *****{RESET}")
+    print(f"{BLUE}{'Exercise':<15}{'Minutes':>10}{'Calories':>10}{'Sets':>10}{'Reps':>10}{'# of times':>15}{RESET}")
+    for name, (minutes, calories, sets, reps, count) in sorted(strength.items()):
+        print(f"{name:<15}{minutes:>10}{calories:>10}{sets:>10}{reps:>10}{count:>15}")
+        strength_minutes += minutes
+        strength_calories += calories
+        strength_sets += sets
+        strength_reps += reps
+        strength_count += count
+    print()
+    print(f"{BOLD}{'Total Strength':<15}{strength_minutes:>10}{strength_calories:>10}{strength_sets:>10}{strength_reps:>10}{strength_count:>15}{RESET}")
+    print(f"\n{LIGHT_BLUE}{BOLD}***** EXERCISE SUMMARY OF THE PAST {days} DAYS *****{RESET}")
+    print(f"Total Hours of Exercise: {(strength_minutes + cardio_minutes) / 60:.2f}")
+    print(f"Total Calories Burned: {strength_calories + cardio_calories}")
+    print(f"Percentage of Days Exercised: {days_with_exercise / days * 100:.2f} % ")
+    print(f"Total # of exercises: {strength_count+cardio_count}")
+
+
+"""
+Report composition:
+    Ask for number of days they would like the report run on:
+        Table of exercises performed in past [] days (with number of times, duration and total calories by exercise type)
+        Total calories, duration and calories and % of days exercised in past [] days
+
+"""
 
 if __name__ == "__main__":
     main()
