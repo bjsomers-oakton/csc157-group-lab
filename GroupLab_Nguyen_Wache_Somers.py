@@ -1,6 +1,6 @@
 """
 Kristy Nguyen, Alexis Waché, Brian Somers
-11/30/2026
+12/07/2026
 CSC157 - Group Lab
 
 Purpose: To provide users with a fitness tracking app that allows users to track their exercise and generate reports based on their exercise logs.
@@ -40,52 +40,76 @@ Tests:
 from pathlib import Path                    # import path management libraries
 from datetime import datetime               # default timestamp for each log
 
-FOLDER = Path(__file__).resolve().parent    # Path object pointing to the current directory which contains this script
-EXERCISES_PATH = FOLDER / 'exercises.txt'        # Path object pointing to the exercises.txt file
-EXERCISE_LOG_PATH = FOLDER / 'exercise_log.txt'  # Path object pointing to the exercise_log.txt file
+FOLDER_PATH = Path(__file__).resolve().parent         # Path object pointing to the current directory which contains this script
+EXERCISES_PATH = FOLDER_PATH / 'exercises.txt'        # Path object pointing to the exercises.txt file
+EXERCISE_LOG_PATH = FOLDER_PATH / 'exercise_log.txt'  # Path object pointing to the exercise_log.txt file
 
+# List of (exercise_name, exercise_type) tuples to be loaded from exercises.txt
+# Example: [("Push-ups","strength"),("Running","cardio")]
 exercises = []
+
+#Dictionary which tracks exercise (Strength/Cardio) objects per day
+# Example: {"2026-12-07": [strength_object, strength_object], "2026-12-02": [strength_object]}
 exercise_log = {}
 
-class ExerciseLog:                          # create exercise super-class
+class ExerciseLog:                          # create exercise superclass
     def __init__(self, name, minutes, calories, timestamp):
         self._name = name
         self._minutes = minutes
         self._calories = calories
         self._timestamp = timestamp
     def to_log(self):                       # create log method
-        pass
-    def __str__(self):                      # string dunder
-        pass
+        raise NotImplementedError           # subclass methods are expected to override superclass
+    def __str__(self):                      # string dunder method
+        raise NotImplementedError           # subclass methods are expected to override superclass
 
-class Strength(ExerciseLog):                # create strength sub-class 
+class Strength(ExerciseLog):                # create strength subclass 
     def __init__(self, name, minutes, calories, timestamp, sets, reps):
-        super().__init__(name, minutes, calories, timestamp)
+        super().__init__(name, minutes, calories, timestamp)    # call the parent constructor to set the shared attributes
         self._sets = sets
         self._reps = reps
     def to_log(self):                       # create log method
         return f"strength|{self._name}|{self._minutes}|{self._calories}|{self._timestamp}|{self._sets}|{self._reps}"
-    def __str__(self):
-        return super().__str__()
+    def __str__(self):                      # custom __str__ for Strength objects
+        return (f"Strength | name = {self._name} | minutes = {self._minutes} | "
+                f"calories = {self._calories} | timestamp = {self._timestamp} | "
+                f"sets = {self._sets} | reps = {self._reps}")
     @classmethod                            # class method used to create objects from the exercise_log.txt file
     def from_log(cls, log_line):
+        """
+        Create a Strength object from a single line of exercise_log.txt.
+        
+        Expected format (pipe-delimited)
+            strength|name|minutes|calories|timestamp|sets|reps
+        
+        The first line element, "strength", is known implicitly because Strength.from_log() is being called.
+        """
         log_line_elements = log_line.strip().split('|')
         return cls(log_line_elements[1], int(log_line_elements[2]), int(log_line_elements[3]), log_line_elements[4], int(log_line_elements[5]), int(log_line_elements[6]))
 
-class Cardio(ExerciseLog):                  # create cardio sub-class
+class Cardio(ExerciseLog):                  # create cardio subclass
     def __init__(self, name, minutes, calories, timestamp, distance, intensity):
-        super().__init__(name, minutes, calories, timestamp)
+        super().__init__(name, minutes, calories, timestamp)    # call the parent constructor to set the shared attributes
         self._distance = distance
         self._intensity = intensity
     def to_log(self):                       # create log method
         return f"cardio|{self._name}|{self._minutes}|{self._calories}|{self._timestamp}|{self._distance}|{self._intensity}"
-    def __str__(self):
-        return super().__str__()
+    def __str__(self):                      # custom __str__ for Cardio objects
+        return (f"Cardio | name = {self._name} | minutes = {self._minutes} | "
+                f"calories = {self._calories} | timestamp = {self._timestamp} | "
+                f"distance = {self._distance} | intensity = {self._intensity}")
     @classmethod                            # class method used to create objects from the exercise_log.txt file
     def from_log(cls, log_line):
+        """
+        Create a Cardio object from a single line of exercise_log.txt.
+        
+        Expected format (pipe-delimited)
+            cardio|name|minutes|calories|timestamp|distance|intensity
+        
+        The first line element, "cardio", is known implicitly because Cardio.from_log() is being called.
+        """
         log_line_elements = log_line.strip().split('|')
         return cls(log_line_elements[1], int(log_line_elements[2]), int(log_line_elements[3]), log_line_elements[4], float(log_line_elements[5]), int(log_line_elements[6]))
-
 
 # PROGRAM FLOW below (Kristy Nguyen): menus and input validation, I put robust commenting for clarity
 # CONSTANTS below as stated in proposal
@@ -109,6 +133,11 @@ def load_exercises(path):
 
     exercises_list  = []
 
+    # missing file handling - if exercises.txt is not present, return an empty list
+    if not path.exists():
+        print(f"{path.name} not found. Starting with an empty exercises list.")
+        return exercises_list
+
     # here we open the expected exercises.txt file; the path object EXERCISES_PATH points to 'exercises.txt' in the current directory
     with path.open('r', encoding='utf-8') as input_file:
         for line in input_file:
@@ -117,12 +146,12 @@ def load_exercises(path):
                 continue
 
             line_items = line.split(",") # split input line on comma separator
-            exercise_name = line_items[0].strip().lower() # assign the first item to exercise_name, remove any leading or trailing whitespace & make lowercase
-            exercise_type = line_items[1].strip().lower() # assign the second item to exercise_type, remove any leading or trailing whitespace & make lowercase
+            exercise_name = line_items[0].strip() # assign the first item to exercise_name, remove any leading or trailing whitespace
+            exercise_type = line_items[1].strip() # assign the second item to exercise_type, remove any leading or trailing whitespace
 
             exercises_list.append((exercise_name, exercise_type))
 
-    print(f"Loaded {len(exercises_list)} exercises from {path}. Exercises list was as follows {exercises_list}.")
+    #print(f"Loaded {len(exercises_list)} exercises from {path}. Exercises list was as follows {exercises_list}.")
 
     return exercises_list
 
@@ -130,6 +159,11 @@ def load_log(path):
     """Reads the exercise_log.txt file and returns a dictionary of {day: [exercise objects]}. There can be multiple exercise objects on a given day."""
 
     exercise_sessions = {}
+
+    # missing file handling - if exercise_log.txt is not present, return an empty dictionary
+    if not path.exists():
+        print(f"{path.name} not found. Starting with an empty log.")
+        return exercise_sessions
 
     with path.open('r', encoding='utf-8') as input_file:
         for line in input_file:
@@ -146,18 +180,18 @@ def load_log(path):
             else:
                 continue        # skip unknown lines (neither a strength or cardio-prefixed log line entry)
 
-            day = entry._timestamp[:10] # day is first 10 characters of timestamp string; format YYYY-MM-DD
+            day = entry._timestamp[:10]         # day is first 10 characters of timestamp string; format YYYY-MM-DD
             if day not in exercise_sessions:    # if we're seeing the day for the first time, create an empty list to append Strength or Cardio exercise objects to 
                 exercise_sessions[day] = []     
             exercise_sessions[day].append(entry)
 
-    print(f"Loaded exercise log.") 
+    #print(f"Loaded exercise log.") 
     return exercise_sessions
 
 def save_log(path, exercise_log):
     """Writes the exercise_log dictionary to the exercise_log.txt output file."""
     with path.open('w', encoding='utf-8') as output_file:
-        for day in sorted(exercise_log):    # sorts the days to keep them in order
+        for day in sorted(exercise_log):    # sorts the days to keep them in order (oldest to newest)
             for entry in exercise_log[day]:
                 output_file.write(entry.to_log() + '\n')
 
@@ -170,8 +204,8 @@ def main():
     extend() and update() fill those same objects.
     Writing "exercises = load_exercises(...)" here would instead create a new local variable with the same name and leave the outline's list unused.
     """
-    exercises.extend(load_exercises(EXERCISES_PATH)) # TODO(Alexis): load_exercises not written yet
-    exercise_log.update(load_log(EXERCISE_LOG_PATH)) # TODO(Alexis): load_log not written yet
+    exercises.extend(load_exercises(EXERCISES_PATH))
+    exercise_log.update(load_log(EXERCISE_LOG_PATH))
  
     """
     Proposal: "An initial While loop allows the user to choose whether to log an exercise, generate a report or exit." The loop runs until "running" is
@@ -265,7 +299,7 @@ def log_exercise(exercises, exercise_log):
     Proposal: "for-loop with enumerate to list out names of all exercises" and "the user's menu number is used as an index into the list." 
     enumerate numbers the list from 1 for the user. Python lists start at 0, so the chosen number minus 1 is the index.
     """
-    print(f'\n{kind.upper()} EXERCISES_PATH')
+    print(f'\n{kind.upper()} EXERCISES')
     for number, name in enumerate(choices, start=1):
         print(f'{number}. {name}')
     name = choices[get_int('Choose an exercise: ', 1, len(choices)) - 1]

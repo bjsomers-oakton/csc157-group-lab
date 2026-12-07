@@ -1,3 +1,4 @@
 strength|push-ups|20|120|2026-12-02 06:30|3|8
 strength|push-ups|45|200|2026-12-07 00:12|3|3
 strength|chin-ups|31|150|2026-12-07 00:20|3|4
+strength|push-ups|2|900|2026-12-07 01:12|4|2
