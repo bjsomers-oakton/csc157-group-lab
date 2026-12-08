@@ -206,24 +206,30 @@ def load_log(path):
         return exercise_sessions
 
     with path.open('r', encoding='utf-8') as input_file:
-        for line in input_file:
+        for i, line in enumerate(input_file, start=1):
             line = line.strip()     # remove leading or trailing whitespace
             if line == "":          # skip blank lines, if present
                 continue
 
-            log_line_elements = line.split('|')
-            strength_or_cardio = log_line_elements[0]
-            if strength_or_cardio == 'strength':
-                entry = Strength.from_log(line)
-            elif strength_or_cardio == 'cardio':
-                entry = Cardio.from_log(line)
-            else:
-                continue        # skip unknown lines (neither a strength or cardio-prefixed log line entry)
+            # add line-level error handling to gracefully handle malformed data after the strength/cardio identifier
+            try:
+                log_line_elements = line.split('|')
+                strength_or_cardio = log_line_elements[0]
+                if strength_or_cardio == 'strength':
+                    entry = Strength.from_log(line)
+                elif strength_or_cardio == 'cardio':
+                    entry = Cardio.from_log(line)
+                else:
+                    print(f"Warning: log line no. {i} was not identified as strength or cardio. ")
+                    continue        # skip unknown lines (neither a strength or cardio-prefixed log line entry)
 
-            day = entry.timestamp[:10]         # day is first 10 characters of timestamp string; format YYYY-MM-DD
-            if day not in exercise_sessions:    # if we're seeing the day for the first time, create an empty list to append Strength or Cardio exercise objects to 
-                exercise_sessions[day] = []     
-            exercise_sessions[day].append(entry)
+                day = entry.timestamp[:10]         # day is first 10 characters of timestamp string; format YYYY-MM-DD
+                if day not in exercise_sessions:    # if we're seeing the day for the first time, create an empty list to append Strength or Cardio exercise objects to 
+                    exercise_sessions[day] = []     
+                exercise_sessions[day].append(entry)
+            except (ValueError, IndexError) as error:
+                print(f"Warning: skipping malformed log line no. {i} due to: {error}")
+                continue
 
     #print(f"Loaded exercise log.") 
     return exercise_sessions
